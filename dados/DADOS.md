@@ -1,6 +1,6 @@
 # Como ler um par
 
-Cada linha de `pares.jsonl` corresponde a uma instalação válida. A ordem vem de `grade()` em `dns.py`. Houve 232 inícios administrativos, cinco de preparo e 227 tentativas da campanha. Dez tentativas terminaram antes da alocação e sete depois. As 14 células afetadas foram refeitas integralmente em instâncias novas. O conjunto preserva os 210 pares admitidos na conferência de integridade, sem juntar trechos de tentativas. Os totais administrativos provêm do histórico de operação e não podem ser recontados com os pares admitidos. Uma falha de resposta do resolvedor permanece na amostra.
+Cada linha de `pares.jsonl` corresponde a uma instalação válida. A ordem vem de `grade()` em [`dns.py`](../programas/dns.py). Houve 232 inícios administrativos, cinco de preparo e 227 tentativas da campanha. Dez tentativas terminaram antes da alocação e sete depois. As 14 células afetadas foram refeitas integralmente em instâncias novas. O conjunto preserva os 210 pares admitidos na conferência de integridade, sem juntar trechos de tentativas. Os totais administrativos provêm do histórico de operação e não podem ser recontados com os pares admitidos. Uma falha de resposta do resolvedor permanece na amostra.
 
 A extração confrontou os quatro pontos de cada instalação com os manifestos e recibos de armazenamento. Do último ponto, verificou o resumo SHA-256 do pacote, do manifesto, dos eventos e a identidade da versão do instrumento. A projeção abaixo conserva tempos relativos e classes dos registros DNS. Exclui endereços, identificadores de infraestrutura, capturas, certificados e registros de administração. O arquivo permite conferir o cálculo a partir dos eventos reduzidos. A transformação dos pacotes originais e a independência física das máquinas dependem da custódia da coleta.
 
@@ -38,7 +38,7 @@ A2 representa o endereço da outra visão em D e o anterior à troca em G e H. A
 
 ## Cálculo
 
-`conferir` valida o painel e o registro temporal. `classe` distingue conteúdo, atraso e silêncio. `principal` usa o mesmo resultado de b para todas as previsões. `avaliar` em `dns.py` aplica McNemar bilateral exato às discordâncias de erro de AM, com nível de 5%. O intervalo conservador de 95% subtrai extremos opostos de dois intervalos binomiais exatos de 97,5%. Os empates entram no denominador da diferença. A inferência pressupõe instalações independentes e cobertura completa. As outras condições são descritivas. A restauração afeta em conjunto processo, conexões e memória.
+`conferir` valida o painel e o registro temporal. `classe` distingue conteúdo, atraso e silêncio. `principal` usa o mesmo resultado de b para todas as previsões. `avaliar` em [`dns.py`](../programas/dns.py) aplica McNemar bilateral exato às discordâncias de erro de AM, com nível de 5%. O intervalo conservador de 95% subtrai extremos opostos de dois intervalos binomiais exatos de 97,5%. Os empates entram no denominador da diferença. A inferência pressupõe instalações independentes e cobertura completa. As outras condições são descritivas. A restauração afeta em conjunto processo, conexões e memória.
 
 ## Observações complementares
 
@@ -46,7 +46,7 @@ Em `complemento.jsonl`, `id` liga cada linha ao par. `custo_ns` mede a avaliaç�
 
 ## Rejulgamento e encaminhamento
 
-`julgamentos.csv` projeta o resultado retrospectivo original (SHA-256 `699e3af57dd9c21508c0262e740263bef3b35e32981a01548d95e84d0a65b679`) em uma linha por par, ordenada por identificador. O código original preservado tem SHA-256 `c63bc369c8cbb033543e6e2186a971fa21d5c8e162c2f1f448eb0402d3507b23`. A projeção omite sessões, endereços, canais e outras informações de infraestrutura. Os prefixos a e b identificam a sonda e a validação.
+[`julgamentos.csv`](../referencia/julgamentos.csv) projeta o resultado retrospectivo original (SHA-256 `699e3af57dd9c21508c0262e740263bef3b35e32981a01548d95e84d0a65b679`) em uma linha por par, ordenada por identificador. O código original preservado tem SHA-256 `c63bc369c8cbb033543e6e2186a971fa21d5c8e162c2f1f448eb0402d3507b23`. A projeção omite sessões, endereços, canais e outras informações de infraestrutura. Os prefixos a e b identificam a sonda e a validação.
 
 | Campo | Significado |
 |---|---|

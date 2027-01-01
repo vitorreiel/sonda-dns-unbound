@@ -61,7 +61,7 @@ def conferir(r):
 
 
 def carregar():
-    dados = (RAIZ / 'pares.jsonl').read_bytes()
+    dados = (RAIZ.parent / 'dados' / 'pares.jsonl').read_bytes()
     exigir(hashlib.sha256(dados).hexdigest() == SHA, 'arquivo de dados alterado')
     linhas = list(map(json.loads, dados.splitlines()))
     exigir([r['id'] for r in linhas] == grade(), 'grade incompleta ou fora de ordem')

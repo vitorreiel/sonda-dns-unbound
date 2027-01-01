@@ -53,7 +53,7 @@ def teste_binomial_bilateral(linha):
 
 def relatorio():
     painel = carregar()
-    data = (raiz / 'complemento.jsonl').read_bytes()
+    data = (raiz.parent / 'dados' / 'complemento.jsonl').read_bytes()
     exigir(hashlib.sha256(data).hexdigest() == '81c63ec721ce030c416cac117bfe1353085123d5464918276eff6cddbe4b49ca', 'complemento alterado')
     obs = {x['id']: x for x in map(json.loads, data.splitlines())}
     exigir(set(obs) == {r['id'] for grupo in painel.values() for r in grupo}, 'cobertura')

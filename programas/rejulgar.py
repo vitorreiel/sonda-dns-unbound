@@ -4,7 +4,7 @@ import json
 import sys
 from pathlib import Path
 
-BASE = Path(__file__).resolve().parent
+DADOS = Path(__file__).resolve().parents[1] / 'dados'
 SEG = 10**9
 
 
@@ -38,7 +38,7 @@ def julgar(par, papel):
 
 def main():
     # Não lê a tabela de referência nem os campos de previsão.
-    pares = list(map(json.loads, (BASE/'pares.jsonl').read_bytes().splitlines()))
+    pares = list(map(json.loads, (DADOS / 'pares.jsonl').read_bytes().splitlines()))
     grade = {f'{g}{i:02}' for g in ('AM', 'AR', 'D', 'E', 'F', 'G', 'H') for i in range(1,31)}
     conferir(len(pares) == len(grade) and {p['id'] for p in pares} == grade, 'grade')
     saida = []
@@ -54,7 +54,7 @@ def main():
         saida.append(linha)
 
     # Confere separadamente as evidências de envio, resposta e descarte.
-    with (BASE/'encaminhador.csv').open(newline='') as arq:
+    with (DADOS / 'encaminhador.csv').open(newline='') as arq:
         for log in csv.DictReader(arq):
             chave = log['id']
             for papel in 'ab':

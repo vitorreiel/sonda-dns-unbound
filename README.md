@@ -12,17 +12,17 @@ A versão contém dados reduzidos e programas de análise. Não cria máquinas, 
 
 # Estrutura do readme.md
 
-O roteiro vai dos requisitos ao teste mínimo e à reprodução por resultado.
+A pasta `dados/` reúne as observações e descreve a coleta. A pasta `programas/` contém os comandos da reanálise. A pasta `referencia/` guarda as saídas com que os resultados são comparados.
 
-- [DADOS.md](DADOS.md) descreve a bancada, a seleção, os campos e a interpretação.
-- [pares.jsonl](pares.jsonl) contém as observações por instalação.
-- [reproduzir.py](reproduzir.py) verifica a entrada, classifica os eventos e produz as tabelas em JSON.
-- [dns.py](dns.py) define a ordem dos pares, o teste e o intervalo de confiança.
-- [esperado.json](esperado.json) registra a saída de referência. O cálculo independe desse arquivo.
-- [complemento.jsonl](complemento.jsonl) reúne custos, avisos de descarte e tempos de resposta dos destinos.
-- [artigo.py](artigo.py) reconstitui os resultados adicionais, com saída de referência em [artigo.json](artigo.json).
-- [rejulgar.py](rejulgar.py) confere os trajetos de [encaminhador.csv](encaminhador.csv) e gera a classificação de referência em [julgamentos.csv](julgamentos.csv).
-- [sensibilidade.py](sensibilidade.py) refaz os cálculos descritivos de prazo, previsão e escolha do destino em [sensibilidade.json](sensibilidade.json).
+- [DADOS.md](dados/DADOS.md) descreve a bancada, a seleção, os campos e a interpretação.
+- [pares.jsonl](dados/pares.jsonl) contém as observações por instalação.
+- [reproduzir.py](programas/reproduzir.py) verifica a entrada, classifica os eventos e produz as tabelas em JSON.
+- [dns.py](programas/dns.py) define a ordem dos pares, o teste e o intervalo de confiança.
+- [esperado.json](referencia/esperado.json) registra a saída de referência. O cálculo independe desse arquivo.
+- [complemento.jsonl](dados/complemento.jsonl) reúne custos, avisos de descarte e tempos de resposta dos destinos.
+- [artigo.py](programas/artigo.py) reconstitui os resultados adicionais, com saída de referência em [artigo.json](referencia/artigo.json).
+- [rejulgar.py](programas/rejulgar.py) confere os trajetos de [encaminhador.csv](dados/encaminhador.csv) e gera a classificação de referência em [julgamentos.csv](referencia/julgamentos.csv).
+- [sensibilidade.py](programas/sensibilidade.py) refaz os cálculos descritivos de prazo, previsão e escolha do destino em [sensibilidade.json](referencia/sensibilidade.json).
 - [SHA256SUMS](SHA256SUMS) permite conferir os arquivos. [CITATION.cff](CITATION.cff) identifica a versão para citação.
 
 # Selos Considerados
@@ -43,9 +43,11 @@ Use uma conta comum. Após baixar o pacote, pode desconectar a rede. A reanális
 
 # Instalação
 
-Baixe o ZIP da versão indicada em CITATION.cff ou use a cópia fornecida para avaliação. Extraia em uma pasta vazia. Abra o terminal na pasta que contém este README e execute os comandos abaixo.
+Baixe e extraia o ZIP da versão indicada em [CITATION.cff](CITATION.cff) ou clone a tag com Git. Abra o terminal na pasta que contém este README e execute as duas últimas linhas para verificar a instalação.
 
 ```sh
+git clone --branch v0.1.5 https://github.com/vitorreiel/sonda-dns-unbound.git
+cd sonda-dns-unbound
 python3 --version
 sha256sum -c SHA256SUMS
 ```
@@ -55,54 +57,54 @@ Verifique a versão do Python e a confirmação de cada arquivo. Interrompa se a
 # Teste mínimo
 
 ```sh
-python3 -IB reproduzir.py minimo
-python3 -IB dns.py
+python3 -IB programas/reproduzir.py minimo
+python3 -IB programas/dns.py
 ```
 
 O primeiro comando verifica a grade, os prazos, o registro das previsões e casos de fronteira. Espere 30 em cada uma das sete condições. O segundo exercita o cálculo com exemplos artificiais e imprime “DNS OK, apenas dados artificiais”.
 
 # Experimentos
 
-Os comandos abaixo leem o mesmo arquivo pares.jsonl, sem parâmetros de configuração. Cada comando usa os recursos indicados acima e deve concluir em menos de um minuto. Para verificar tudo de uma vez, escolha um nome de saída ainda livre.
+Os comandos abaixo leem o mesmo arquivo dados/pares.jsonl, sem parâmetros de configuração. Cada comando usa os recursos indicados acima e deve concluir em menos de um minuto. Para verificar tudo de uma vez, escolha um nome de saída ainda livre.
 
 ```sh
-python3 -IB reproduzir.py tudo > obtido.json
-cmp esperado.json obtido.json
-python3 -IB artigo.py > resultados.json
-cmp artigo.json resultados.json
-python3 -IB rejulgar.py > obtido.csv
-cmp julgamentos.csv obtido.csv
-python3 -IB sensibilidade.py > prazos.json
-cmp sensibilidade.json prazos.json
+python3 -IB programas/reproduzir.py tudo > obtido.json
+cmp referencia/esperado.json obtido.json
+python3 -IB programas/artigo.py > resultados.json
+cmp referencia/artigo.json resultados.json
+python3 -IB programas/rejulgar.py > obtido.csv
+cmp referencia/julgamentos.csv obtido.csv
+python3 -IB programas/sensibilidade.py > prazos.json
+cmp referencia/sensibilidade.json prazos.json
 ```
 
 O silêncio de cmp com código de saída zero confirma igualdade byte a byte. A saída omite categorias de contagem zero nos agrupamentos por condição.
 
 ## Reivindicação #1 — Composição da amostra
 
-`python3 -IB reproduzir.py amostra` mostra a distribuição das instalações por condição e zona. Cada condição soma 30. A coleta abrange cinco zonas de us-east-1.
+`python3 -IB programas/reproduzir.py amostra` mostra a distribuição das instalações por condição e zona. Cada condição soma 30. A coleta abrange cinco zonas de us-east-1.
 
 ## Reivindicação #2 — Previsão, custo e erro pareado
 
-`python3 -IB reproduzir.py principal` reconstrói a matriz de AM. As linhas representam previsão de entrega e de falha. As colunas separam entrega correta no prazo e os demais desfechos. Espere linhas [11, 7] e [12, 0]. Os erros de cada regra seguem a ordem de previsão indevida de entrega e previsão indevida de falha.
+`python3 -IB programas/reproduzir.py principal` reconstrói a matriz de AM. As linhas representam previsão de entrega e de falha. As colunas separam entrega correta no prazo e os demais desfechos. Espere linhas [11, 7] e [12, 0]. Os erros de cada regra seguem a ordem de previsão indevida de entrega e previsão indevida de falha.
 
-A sonda requer uma consulta adicional por par. O programa distingue tempo de retorno ou censura, tempo até o registro da previsão e intervalo entre envios. A diferença de erro da sonda menos a regra de alternativa é 0,4, com 12 discordâncias contra a sonda, nenhuma a favor e p bilateral de 0,00048828125. O campo ic95 contém os limites em proporção. Na Tabela 3, a sonda erra em 19 pares, a regra da configuração em sete e a exigência de todos os destinos em 23. O intervalo de confiança de 95% vai de 7,1 a 61,8 pontos percentuais para a diferença de 40 pontos. Em `python3 -IB artigo.py`, confira a mediana do cálculo da regra em memória (5,38 µs) e a do tempo de resposta das 18 sondas atendidas (49,98 ms).
+A sonda requer uma consulta adicional por par. O programa distingue tempo de retorno ou censura, tempo até o registro da previsão e intervalo entre envios. A diferença de erro da sonda menos a regra de alternativa é 0,4, com 12 discordâncias contra a sonda, nenhuma a favor e p bilateral de 0,00048828125. O campo ic95 contém os limites em proporção. Na Tabela 3, a sonda erra em 19 pares, a regra da configuração em sete e a exigência de todos os destinos em 23. O intervalo de confiança de 95% vai de 7,1 a 61,8 pontos percentuais para a diferença de 40 pontos. Em `python3 -IB programas/artigo.py`, confira a mediana do cálculo da regra em memória (5,38 µs) e a do tempo de resposta das 18 sondas atendidas (49,98 ms).
 
 ## Reivindicação #3 — Destinos e estado do resolvedor
 
-`python3 -IB reproduzir.py mecanismo` cruza o primeiro destino da sonda com o da validação. Em AM, os 12 pares que começaram pelo destino 2 passaram ao 3 na validação. Em AR, 8 seguiram no 2 e 7 passaram ao 3. Confira também as entradas de memória antes de b e o uso de um canal comum em qualquer tentativa.
+`python3 -IB programas/reproduzir.py mecanismo` cruza o primeiro destino da sonda com o da validação. Em AM, os 12 pares que começaram pelo destino 2 passaram ao 3 na validação. Em AR, 8 seguiram no 2 e 7 passaram ao 3. Confira também as entradas de memória antes de b e o uso de um canal comum em qualquer tentativa.
 
 ## Reivindicação #4 — Conteúdo e prazo
 
-`python3 -IB reproduzir.py conteudo` classifica as validações. Espere 7 silêncios em AM e 17 em AR. Em D houve 15 respostas de outra visão. Em E houve 16 negativas falsas e em F as 30 negativas eram legítimas.
+`python3 -IB programas/reproduzir.py conteudo` classifica as validações. Espere 7 silêncios em AM e 17 em AR. Em D houve 15 respostas de outra visão. Em E houve 16 negativas falsas e em F as 30 negativas eram legítimas.
 
 ## Reivindicação #5 — Atualização e validade
 
-`python3 -IB reproduzir.py validade` usa o tempo desde o aquecimento e conta os contatos da validação. Em G, os 30 pares devolveram o endereço anterior dentro da validade, sem novo contato. Em H, os 30 devolveram o endereço atualizado depois do vencimento, com um contato por validação.
+`python3 -IB programas/reproduzir.py validade` usa o tempo desde o aquecimento e conta os contatos da validação. Em G, os 30 pares devolveram o endereço anterior dentro da validade, sem novo contato. Em H, os 30 devolveram o endereço atualizado depois do vencimento, com um contato por validação.
 
-## Conferência das tabelas e figuras
+## Reivindicação #6 — Tabelas e figuras da análise
 
-Execute `python3 -IB artigo.py`. A saída usa os seguintes campos.
+Execute `python3 -IB programas/artigo.py`. A saída usa os seguintes campos.
 
 | Local no artigo | Campo | Resultado esperado |
 |---|---|---|
@@ -119,17 +121,17 @@ Na Tabela 4, `previsto` e `ic95` são proporções nas cinco linhas de contagem.
 
 O tempo do destino é medido desde o envio do cliente, mesmo quando a resolução continua depois do fim da observação no cliente. A entrega é avaliada em até um segundo. Os cerca de 0,1 ms em G dizem respeito à resposta guardada, válida pelo TTL, mas diferente da referência atual.
 
-## Rejulgamento retrospectivo e localização das perdas
+## Reivindicação #7 — Rejulgamento retrospectivo e localização das perdas
 
-Execute `python3 -IB rejulgar.py > obtido.csv` e `cmp julgamentos.csv obtido.csv` em uma pasta limpa. O programa `rejulgar.py` aplica a regra de conteúdo e o prazo de 1 s às duas consultas de cada par de `pares.jsonl`. O cálculo dispensa previsões e resultados anteriores. A comparação com `julgamentos.csv` só acontece depois e deve confirmar os 210 pares, inclusive as negativas e as respostas anteriores à troca. Só a segunda consulta julga as previsões.
+Execute `python3 -IB programas/rejulgar.py > obtido.csv` e `cmp referencia/julgamentos.csv obtido.csv` em uma pasta limpa. O programa `programas/rejulgar.py` aplica a regra de conteúdo e o prazo de 1 s às duas consultas de cada par de `dados/pares.jsonl`. O cálculo dispensa previsões e resultados anteriores. A comparação com `referencia/julgamentos.csv` só acontece depois e deve confirmar os 210 pares, inclusive as negativas e as respostas anteriores à troca. Só a segunda consulta julga as previsões.
 
-O programa também compara as sequências de envio de `encaminhador.csv` com as recepções nos destinos. Em AM e AR, o primeiro envio coincidiu com a primeira recepção nas 60 validações. Cada silêncio observado no cliente correspondeu a uma resposta correta recebida pelo Unbound e a um descarte por atraso. O arquivo mantém esses indicadores por consulta.
+O programa também compara as sequências de envio de `dados/encaminhador.csv` com as recepções nos destinos. Em AM e AR, o primeiro envio coincidiu com a primeira recepção nas 60 validações. Cada silêncio observado no cliente correspondeu a uma resposta correta recebida pelo Unbound e a um descarte por atraso. O arquivo mantém esses indicadores por consulta.
 
-O código original do rejulgamento está em `rejulgar_original.py.txt` para inspeção. Sua execução depende dos arquivos integrais sob custódia. Esta distribuição permite repetir a classificação a partir de dados reduzidos. A decodificação dos pacotes, a verificação da origem das negativas, a extração dos registros internos e a autenticação das cópias de coleta ficam fora da reprodução.
+O código original do rejulgamento está em `referencia/rejulgar_original.py.txt` para inspeção. Sua execução depende dos arquivos integrais sob custódia. Esta distribuição permite repetir a classificação a partir de dados reduzidos. A decodificação dos pacotes, a verificação da origem das negativas, a extração dos registros internos e a autenticação das cópias de coleta ficam fora da reprodução.
 
-## Reivindicação #6 — Previsões, prazo e seleção de destino
+## Reivindicação #8 — Previsões, prazo e seleção de destino
 
-Execute `python3 -IB sensibilidade.py` e compare com `sensibilidade.json`. Valem os mesmos requisitos das demais análises. Os cálculos descritivos mantêm os envios registrados e não simulam novas tentativas.
+Execute `python3 -IB programas/sensibilidade.py` e compare com `referencia/sensibilidade.json`. Valem os mesmos requisitos das demais análises. Os cálculos descritivos mantêm os envios registrados e não simulam novas tentativas.
 
 - Seção 5.1. Na condição principal, com prazo de 1 s, sempre prever entrega, inverter a sonda, repetir a sonda e nunca prever entrega produzem, nessa ordem, 7, 11, 19 e 23 erros. A inversão foi avaliada depois da coleta.
 - Seção 5.2. Com reinício, a sonda erra 16 vezes e a regra erra 17. Na Figura 2, depois de uma sonda perdida com estado mantido, a diferença entre os tempos limites supera a faixa de 400 ms por 19 ms em oito pares e 771 ms em quatro.
