@@ -1,11 +1,11 @@
 cff-version: 1.2.0
 message: "Cite esta versão do software e dos dados ao reutilizar a análise."
-title: "O que a sonda prevê no Unbound com dois destinos TLS locais?"
+title: "Limites da Sondagem Ativa para Prever a Próxima Resposta de um Encaminhador DNS com Destino Silencioso"
 type: software
 authors:
   - family-names: "Reiel"
     given-names: "Vitor"
-version: "0.1.0"
+version: "0.1.3"
 repository-code: "https://github.com/vitorreiel/sonda-dns-unbound"
 license:
   - MIT

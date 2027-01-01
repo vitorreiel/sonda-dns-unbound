@@ -1,0 +1,151 @@
+{
+  "avisos_de_descarte": 51,
+  "figura2_distancia_ms": {
+    "1171": 4,
+    "34": 4,
+    "38": 10,
+    "39": 3,
+    "419": 8,
+    "43": 1
+  },
+  "figura3_ms": {
+    "chegadas": [
+      8.931602,
+      3001.682464
+    ],
+    "resposta": 3001.716289
+  },
+  "maior_sonda_D_ms": 60.765802,
+  "mediana_regra_us": 5.3785,
+  "mediana_sonda_atendida_ms": 49.979669,
+  "negativas_E_por_contatos": {
+    "a_1": 18,
+    "b_1": 16
+  },
+  "perdas_por_papel_e_segundo": {
+    "a_3s": 16,
+    "a_6s": 11,
+    "b_3s": 19,
+    "b_6s": 5
+  },
+  "tabela3": {
+    "cobertura": 30,
+    "consultas_extras_cliente": 30,
+    "contraste": {
+      "diferenca": 0.4,
+      "empates": 18,
+      "ic95": [
+        0.07110926613704852,
+        0.6184805655027108
+      ],
+      "p": 0.00048828125,
+      "rejeita": true,
+      "so_semantica_erra": 0,
+      "so_sonda_erra": 12
+    },
+    "erros": {
+      "caminho": [
+        7,
+        0
+      ],
+      "nunca": [
+        0,
+        23
+      ],
+      "semantica": [
+        7,
+        0
+      ],
+      "sempre": [
+        7,
+        0
+      ],
+      "sonda": [
+        7,
+        12
+      ],
+      "todos": [
+        0,
+        23
+      ]
+    },
+    "matriz": [
+      [
+        11,
+        7
+      ],
+      [
+        12,
+        0
+      ]
+    ],
+    "mediana_intervalo_ns": 8000111413.0,
+    "mediana_retorno_ou_censura_ns": 51536988.5,
+    "mediana_selo_ns": 4010680450.0
+  },
+  "tabela4": {
+    "AM": {
+      "atendidas": 23,
+      "casos": {
+        "sonda0_destino3": 12,
+        "sonda1_destino2": 7,
+        "sonda1_destino3": 11
+      },
+      "mediana_ms": 0.498979,
+      "reuso_atendidas": 23
+    },
+    "AR": {
+      "atendidas": 13,
+      "casos": {
+        "sonda0_destino2": 8,
+        "sonda0_destino3": 7,
+        "sonda1_destino2": 9,
+        "sonda1_destino3": 6
+      },
+      "mediana_ms": 43.637771,
+      "reuso_atendidas": 0
+    }
+  },
+  "tabela5": {
+    "D": {
+      "corretas": 15,
+      "erros_regra": 15,
+      "erros_sonda": 15,
+      "mediana_a_ms": 49.547845,
+      "mediana_b_ms": 45.0207605,
+      "mediana_intervalo_ms": 8000.1106555
+    },
+    "E": {
+      "corretas": 14,
+      "erros_regra": 16,
+      "erros_sonda": 18,
+      "mediana_a_ms": 49.571894,
+      "mediana_b_ms": 45.043912,
+      "mediana_intervalo_ms": 8000.1098845
+    },
+    "F": {
+      "corretas": 30,
+      "erros_regra": 0,
+      "erros_sonda": 30,
+      "mediana_a_ms": 50.1820285,
+      "mediana_b_ms": 43.401931,
+      "mediana_intervalo_ms": 8000.1105805
+    },
+    "G": {
+      "corretas": 0,
+      "erros_regra": 30,
+      "erros_sonda": 30,
+      "mediana_a_ms": 0.11102,
+      "mediana_b_ms": 0.112109,
+      "mediana_intervalo_ms": 8079.9507865
+    },
+    "H": {
+      "corretas": 30,
+      "erros_regra": 0,
+      "erros_sonda": 0,
+      "mediana_a_ms": 22.1982205,
+      "mediana_b_ms": 0.493211,
+      "mediana_intervalo_ms": 17279.9736105
+    }
+  }
+}

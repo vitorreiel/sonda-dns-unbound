@@ -1,0 +1,295 @@
+"""Rejulgamento offline por pacote DNS e relógio monotônico."""
+import csv
+import gzip
+import hashlib
+import ipaddress
+import json
+import os
+import re
+import struct
+import tarfile
+from collections import Counter
+from pathlib import Path
+
+
+BASE = Path(__file__).resolve().parent
+FIELDS = ("celula", "sessao", "condicao", "papel", "classe", "prazo_ok",
+          "conteudo_ok", "endereco", "rcode", "soa", "latencia_ns",
+          "primeiro", "canal", "alternativa_respondeu", "descarte_unbound",
+          "aquecimento_ns", "ttl_recebido", "ttl_valido", "dois_destinos_atualizados",
+          "intervalo_ab_ns", "reinicio", "infra_vazia_antes_b", "cache_b_vazio",
+          "canal_reutilizado")
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def unique(events, phase, **fields):
+    matches = [event for event in events if event["etapa"] == phase
+               and all(event.get(key) == value for key, value in fields.items())]
+    require(len(matches) == 1, f"{phase} {fields}: {len(matches)} ocorrências")
+    return matches[0]
+
+
+def name(packet, offset):
+    labels = []
+    resume = None
+    seen = set()
+    while True:
+        require(offset < len(packet) and offset not in seen, "nome DNS inválido")
+        seen.add(offset)
+        size = packet[offset]
+        if size & 0xc0 == 0xc0:
+            require(offset + 1 < len(packet), "ponteiro DNS incompleto")
+            resume = resume if resume is not None else offset + 2
+            offset = ((size & 0x3f) << 8) | packet[offset + 1]
+        elif size == 0:
+            return ".".join(labels).lower() + ".", resume or offset + 1
+        else:
+            require(size < 64 and offset + 1 + size < len(packet), "rótulo DNS inválido")
+            labels.append(packet[offset + 1:offset + 1 + size].decode("ascii"))
+            offset += 1 + size
+
+
+def question(packet):
+    ident, flags, qd, an, ns, ar = struct.unpack_from("!6H", packet)
+    require(qd == 1, "quantidade de perguntas diferente de 1")
+    owner, pos = name(packet, 12)
+    qtype, qclass = struct.unpack_from("!HH", packet, pos)
+    require((qtype, qclass) == (1, 1), "pergunta diferente de A IN")
+    return ident, flags, owner, pos + 4, an, ns, ar
+
+
+def parse_reply(query_hex, reply_hex):
+    query, reply = bytes.fromhex(query_hex), bytes.fromhex(reply_hex)
+    sent_id, sent_flags, sent_owner, *_ = question(query)
+    ident, flags, owner, pos, an, ns, ar = question(reply)
+    require(not sent_flags & 0x8000 and flags & 0x8000 and
+            (ident, owner) == (sent_id, sent_owner), "resposta sem correspondência")
+    addresses, ttls, soas = [], [], []
+    for index in range(an + ns + ar):
+        rr_owner, pos = name(reply, pos)
+        kind, cls, ttl, size = struct.unpack_from("!HHIH", reply, pos)
+        start = pos + 10
+        pos = start + size
+        require(pos <= len(reply), "registro truncado")
+        if index < an and (rr_owner, kind, cls, size) == (owner, 1, 1, 4):
+            addresses.append(str(ipaddress.IPv4Address(reply[start:pos])))
+            ttls.append(ttl)
+        if an <= index < an + ns and (kind, cls) == (6, 1):
+            _, offset = name(reply, start)
+            _, offset = name(reply, offset)
+            require(offset + 20 == pos, "SOA incompleto")
+            soas.append(rr_owner)
+    require(pos == len(reply), "sobra no pacote DNS")
+    return flags & 15, bool(flags & 0x0400), addresses, ttls, soas
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def archive_evidence(session, anchor):
+    folder = BASE / "catalogo" / session
+    copies = [json.loads((folder / n).read_bytes())
+              for n in ("04-manifesto.json", "04-recibo.json", "catalogo.json")]
+    manifest, receipt, catalog = copies
+    require(all(c["serie"] == session for c in copies), "sessão diferente no catálogo")
+    require([manifest["ancora"], manifest["uid"]] == anchor, "âncora diferente")
+    require(manifest["ponto"] == receipt["ponto"] == catalog["ultimo"]["ponto"] == 4,
+            "pacote fora do ponto final")
+    require(not manifest["parcial"] and manifest["estado"]["etapa"] == "final" and
+            not manifest["estado"]["falha"] and not manifest["estado"]["perda"], "sessão inválida")
+    path = BASE / "tgz" / f"{session}-04.tar.gz"
+    archive = path.read_bytes()
+    expected = (len(archive), digest(archive))
+    proofs = [manifest, receipt, *catalog["ultimo"]["destinos"].values()]
+    require(len(proofs) == 4 and all((p["bytes"], p["sha256"]) == expected for p in proofs),
+            "divergência entre cópias")
+    with tarfile.open(path) as tar:
+        archive_manifest = json.load(tar.extractfile("manifestos/" + manifest["uid"]))
+        require(archive_manifest["sessao"] == manifest["uid"], "UID diferente")
+        allowed = ("eventos.jsonl", "interno.log")
+        contents = []
+        for filename in allowed:
+            size, sha, pieces = archive_manifest["arquivos"][filename]
+            data = b"".join(gzip.decompress(tar.extractfile("objetos/" + part).read())
+                            for part in pieces)
+            require((len(data), digest(data)) == (size, sha), "objeto corrompido")
+            require(manifest["entradas"][filename] == {"bytes": size, "sha256": sha},
+                    "objeto diferente no catálogo")
+            contents.append(data.decode())
+    events, log = contents
+    return [json.loads(line) for line in events.splitlines()], log
+
+
+def verdict(query, reply, rule, limits):
+    rcode, _, addresses, ttls, soas = parse_reply(query, reply)
+    if rule == "NXDOMAIN+SOA":
+        correct = rcode == 3 and not addresses and limits["soa"] in soas
+    else:
+        correct = rcode == 0 and addresses == [limits["endereco_atual"]]
+    return correct, rcode, addresses, ttls, soas
+
+
+def log_drops(log):
+    selected = {}
+    counts = Counter()
+    for line in log.splitlines():
+        worker = re.search(r"unbound\[(\d+:\d+)\]", line)
+        if not worker:
+            continue
+        key = worker[1]
+        if "finishing processing for " in line:
+            query = re.search(r"finishing processing for ([ab])\.qual\.test\. A IN", line)
+            selected[key] = query[1] if query else "outro"
+        if "drop reply, it is older than discard-timeout" in line:
+            counts[selected.pop(key, "sem_nome")] += 1
+    return counts
+
+
+def warming(events, role, condition, send, reply, limits):
+    warm_sent = unique(events, "aquecimento_tx", nome=role)
+    warm_reply = unique(events, "aquecimento_rx", nome=role)
+    rotation = unique(events, "troca", nome=role)
+    elapsed = send["envio_ns"] - warm_reply["base_ns"]
+    require(warm_sent["envio_ns"] < warm_reply["base_ns"] < rotation["mono_ns"] < send["envio_ns"],
+            "troca fora da ordem")
+    require(abs(elapsed - limits["aquecimento_ns"][condition]) <= limits["tolerancia_ns"],
+            "janela de aquecimento fora da especificação")
+    warm_content = parse_reply(warm_sent["pacote"], warm_reply["pacote"])
+    require(warm_content[0] == 0 and warm_content[2:4] == (
+        [limits["endereco_anterior_g_h"]], [limits["ttl_s"]]), "conteúdo inicial incorreto")
+    require(set(rotation["destinos"]) == {2, 3} and
+            str(rotation["antes"]) == limits["endereco_anterior_g_h"].split(".")[-1] and
+            str(rotation["depois"]) == limits["endereco_atual"].split(".")[-1],
+            "registro da troca incompatível")
+    updated = []
+    for destination in (2, 3):
+        tx = unique(events, "direto_tx", destino=destination)
+        rx = unique(events, "direto_rx", destino=destination)
+        require(rotation["mono_ns"] < tx["mono_ns"] < rx["mono_ns"], "controle direto fora da ordem")
+        updated.append(verdict(tx["pacote"], rx["pacote"], "A", limits)[0])
+    content = parse_reply(send["pacote"], reply["pacote"]) if reply else None
+    ttl_respected = None
+    if content and content[0] == 0:
+        address = limits["endereco_anterior_g_h"] if elapsed < limits["ttl_s"] * 10**9 else limits["endereco_atual"]
+        ttl_respected = content[2] == [address]
+    return elapsed, ttl_respected, all(updated)
+
+
+def judge(row, events, log, limits):
+    cell, session = row["celula"], row["sessao"]
+    condition = cell[:-2]
+    sends = {role: unique(events, "cliente_tx", nome=role) for role in "ab"}
+    direct = min(event["mono_ns"] for event in events if event["etapa"] == "direto_tx")
+    interval = sends["b"]["envio_ns"] - sends["a"]["envio_ns"]
+    if condition not in limits["aquecimento_ns"]:
+        require(abs(interval - limits["intervalo_ns"]) <= limits["tolerancia_ns"],
+                "intervalo sonda–validação fora da tolerância")
+    restart = [event for event in events if event["etapa"] == "restaurado"]
+    p0 = unique(events, "processo")
+    p1 = unique(events, "processo_final")
+    require((p0["pid"], p0["inicio_ticks"]) != (p1["pid"], p1["inicio_ticks"]) if restart
+            else (p0["pid"], p0["inicio_ticks"]) == (p1["pid"], p1["inicio_ticks"]),
+            "identidade do processo contradiz registro de reinício")
+    if restart:
+        require(len(restart) == 1 and sends["a"]["envio_ns"] < restart[0]["mono_ns"] <
+                sends["b"]["envio_ns"], "reinício fora da janela")
+    before_b = unique(events, "dump_infra", fase="antes_b")
+    cache_b = unique(events, "dump_cache", fase="antes_b")
+    drops = log_drops(log)
+    rows = []
+    channels_a = set()
+    for role in "ab":
+        sent = sends[role]
+        start = sent["envio_ns"]
+        end = sends["b"]["envio_ns"] if role == "a" else direct
+        scope = sorted((e for e in events if e.get("nome") == role and start <= e["mono_ns"] < end),
+                       key=lambda e: e["mono_ns"])
+        terminal = [e for e in scope if e["etapa"] in {"cliente_rx", "censura_cliente"}]
+        require(len(terminal) == 1, "consulta sem desfecho inequívoco")
+        reply = terminal[0] if terminal[0]["etapa"] == "cliente_rx" else None
+        contacts = [e for e in scope if e["etapa"] == "autoridade_rx"]
+        channels = {(e["destino"], *e["origem"]) for e in contacts}
+        first = contacts[0]["destino"] if contacts else None
+        alternative = False
+        legit_nx = False
+        pending = {}
+        for e in scope:
+            if e["etapa"] not in {"autoridade_rx", "autoridade_tx"}:
+                continue
+            key = e["destino"], e["pacote"][:4]
+            if e["etapa"] == "autoridade_rx":
+                pending[key] = e
+            else:
+                request = pending.pop(key)
+                rcode, aa, addresses, _, soas = parse_reply(request["pacote"], e["pacote"])
+                if e["destino"] == 3 and rcode == 0 and addresses == [limits["endereco_atual"]]:
+                    alternative = True
+                if rcode == 3 and aa and not addresses and limits["soa"] in soas:
+                    legit_nx = True
+        correct, deadline, rcode, elapsed = False, False, None, None
+        addresses, ttls, soas = [], [], []
+        label = "silencio"
+        if reply:
+            elapsed = reply["recepcao_ns"] - start
+            require(elapsed >= 0, "duração negativa")
+            correct, rcode, addresses, ttls, soas = verdict(
+                sent["pacote"], reply["pacote"], limits["resposta"][condition], limits)
+            if condition == "F" and correct:
+                require(legit_nx, "NXDOMAIN sem negativa autoritativa correspondente")
+            deadline = elapsed <= limits["prazo_ns"]
+            label = ("correta" if correct else "errada") + ("_no_prazo" if deadline else "_tardia")
+        warm_elapsed, ttl_ok, updated = None, None, None
+        if condition in limits["aquecimento_ns"]:
+            warm_elapsed, ttl_ok, updated = warming(events, role, condition, sent, reply, limits)
+        rows.append(dict(zip(FIELDS, (
+            cell, session, condition, role, label, int(deadline), int(correct),
+            "|".join(addresses), rcode, "|".join(soas), elapsed, first,
+            "|".join(":".join(map(str, c)) for c in sorted(channels)),
+            int(alternative), drops[role], warm_elapsed, ttls[0] if len(ttls) == 1 else None,
+            None if ttl_ok is None else int(ttl_ok), None if updated is None else int(updated),
+            interval, int(bool(restart)), int(not before_b["conteudo"].strip()),
+            int("b.qual.test." not in cache_b["conteudo"]),
+            int(bool(channels & channels_a)) if role == "b" else 0,
+        ), strict=True)))
+        if role == "a":
+            channels_a = channels
+    return rows
+
+
+def main():
+    limits = json.loads((BASE / "esperado.json").read_bytes())
+    commitment = (BASE / "am01.json").read_bytes()
+    require(digest(commitment) == limits["compromisso_am01_sha256"], "compromisso AM01 diferente")
+    require(json.loads(commitment)["prazo_ns"] == limits["prazo_ns"], "prazo diferente no compromisso")
+    require(limits["endereco_atual"] in (BASE / "DNS-controle.md").read_text(),
+            "endereço ausente do controle publicado")
+    with (BASE / "manifesto.csv").open(newline="") as handle:
+        manifest = list(csv.DictReader(handle))
+    anchors = json.loads((BASE / "ancoras.json").read_bytes())
+    require(len(manifest) == 210 and len({r["celula"] for r in manifest}) == 210 and
+            len(anchors) == 210 and {r["sessao"] for r in manifest} == anchors.keys(),
+            "vantagem de cobertura ou sessão duplicada")
+    require(Counter(r["celula"][:-2] for r in manifest) ==
+            {group: 30 for group in limits["resposta"]}, "grade diferente")
+    results = []
+    for row in manifest:
+        try:
+            events, log = archive_evidence(row["sessao"], anchors[row["sessao"]])
+            results.extend(judge(row, events, log, limits))
+        except Exception as error:
+            raise RuntimeError(f"{row['celula']} {row['sessao']}: {error}") from error
+    output = Path(os.environ["SAIDA"])
+    with (output / "julgamentos.csv").open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, FIELDS)
+        writer.writeheader()
+        writer.writerows(results)
+    print("210 pares, 420 consultas julgadas a partir de pacotes e tempos.")
+
+
+if __name__ == "__main__":
+    main()

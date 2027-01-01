@@ -1,8 +1,14 @@
-# O que a sonda prevê no Unbound com dois destinos TLS locais?
+# Limites da Sondagem Ativa para Prever a Próxima Resposta de um Encaminhador DNS com Destino Silencioso
 
-Uma consulta de sondagem ajuda a prever se outra consulta receberá a resposta correta em até um segundo? Comparamos a sonda à regra que verifica se resta um destino elegível. Em 30 instalações com estado mantido e um destino que descarta consultas, a sonda errou 19 vezes e a regra errou 7. Seis condições adicionais ajudam a examinar o papel do estado, das respostas divergentes, das negativas e da validade do cache.
+## Resumo do artigo
 
-O pacote reproduz a análise dos 210 pares de Unbound usando medições preservadas. A execução não cria novas máquinas nem repete a coleta.
+Um encaminhador DNS pode ter mais de um destino, para que a resolução de nomes continue quando um deles silencia. Uma consulta de teste parece verificar o serviço, mas essa sonda passa pelo encaminhador e pode mudar o que ele sabe sobre os destinos. Este artigo avalia se ela prevê a entrega da consulta feita 8 s depois, isto é, a resposta correta em até 1 s. O Unbound encaminhou consultas cifradas a dois destinos. Com um deles em silêncio desde o início, a sonda errou em 19 de 30 pares, cada um em uma máquina nova. Julgada pela mesma consulta, uma regra que conhece a configuração e o destino em falha, e que nesse caso sempre previu a entrega, errou em sete. Com o estado mantido, toda sonda sem resposta foi seguida de uma entrega correta, e os registros indicam que o encaminhador passou a evitar o destino que falhou. As respostas perdidas foram obtidas, mas descartadas por atraso.
+
+## Alcance da reprodução
+
+A reanálise usa 210 pares de Unbound. Só a condição com um destino silencioso e estado mantido decide a comparação estatística. A regra recebe a configuração já carregada e a indicação de falha. Na condição principal ela equivale a prever sempre a entrega. O reinício muda em conjunto o processo, as conexões e a memória. Sem grupo sem sonda, a comparação não estima o efeito isolado de enviar uma sonda.
+
+A versão contém dados reduzidos e programas de análise. Não cria máquinas, executa a coleta nem desenha as figuras. A Figura 1 esquematiza a bancada descrita em DADOS.md. Os cálculos abaixo permitem conferir os valores das Figuras 2 e 3. Os registros de administração, capturas e arquivos integrais da coleta ficam fora do pacote.
 
 # Estrutura do readme.md
 
@@ -13,6 +19,10 @@ O roteiro vai dos requisitos ao teste mínimo e à reprodução por resultado.
 - [reproduzir.py](reproduzir.py) verifica a entrada, classifica os eventos e produz as tabelas em JSON.
 - [dns.py](dns.py) define a ordem dos pares, o teste e o intervalo de confiança.
 - [esperado.json](esperado.json) registra a saída de referência. O cálculo independe desse arquivo.
+- [complemento.jsonl](complemento.jsonl) reúne custos, avisos de descarte e tempos de resposta dos destinos.
+- [artigo.py](artigo.py) reconstitui os resultados adicionais, com saída de referência em [artigo.json](artigo.json).
+- [rejulgar.py](rejulgar.py) confere os trajetos de [encaminhador.csv](encaminhador.csv) e gera a classificação de referência em [julgamentos.csv](julgamentos.csv).
+- [sensibilidade.py](sensibilidade.py) refaz os cálculos descritivos de prazo, previsão e escolha do destino em [sensibilidade.json](sensibilidade.json).
 - [SHA256SUMS](SHA256SUMS) permite conferir os arquivos. [CITATION.cff](CITATION.cff) identifica a versão para citação.
 
 # Selos Considerados
@@ -29,7 +39,7 @@ Python 3.11 ou posterior da série 3 com biblioteca padrão. Os comandos de conf
 
 # Preocupações com segurança
 
-Use uma conta comum. Após baixar o pacote, pode desconectar a rede. A reanálise dispensa credenciais e privilégios administrativos. O comando de comparação grava apenas o arquivo de saída indicado.
+Use uma conta comum. Após baixar o pacote, pode desconectar a rede. A reanálise dispensa credenciais e privilégios administrativos. O comando de comparação grava apenas os arquivos de saída indicados.
 
 # Instalação
 
@@ -58,6 +68,12 @@ Os comandos abaixo leem o mesmo arquivo pares.jsonl, sem parâmetros de configur
 ```sh
 python3 -IB reproduzir.py tudo > obtido.json
 cmp esperado.json obtido.json
+python3 -IB artigo.py > resultados.json
+cmp artigo.json resultados.json
+python3 -IB rejulgar.py > obtido.csv
+cmp julgamentos.csv obtido.csv
+python3 -IB sensibilidade.py > prazos.json
+cmp sensibilidade.json prazos.json
 ```
 
 O silêncio de cmp com código de saída zero confirma igualdade byte a byte. A saída omite categorias de contagem zero nos agrupamentos por condição.
@@ -70,7 +86,7 @@ O silêncio de cmp com código de saída zero confirma igualdade byte a byte. A 
 
 `python3 -IB reproduzir.py principal` reconstrói a matriz de AM. As linhas representam previsão de entrega e de falha. As colunas separam entrega correta no prazo e os demais desfechos. Espere linhas [11, 7] e [12, 0]. Os erros de cada regra seguem a ordem de previsão indevida de entrega e previsão indevida de falha.
 
-A sonda requer uma consulta adicional por par. O programa distingue tempo de retorno ou censura, tempo até o registro da previsão e intervalo entre envios. A diferença de erro da sonda menos a regra de alternativa é 0,4, com 12 discordâncias contra a sonda, nenhuma a favor e p bilateral de 0,00048828125. O campo ic95 contém os limites em proporção.
+A sonda requer uma consulta adicional por par. O programa distingue tempo de retorno ou censura, tempo até o registro da previsão e intervalo entre envios. A diferença de erro da sonda menos a regra de alternativa é 0,4, com 12 discordâncias contra a sonda, nenhuma a favor e p bilateral de 0,00048828125. O campo ic95 contém os limites em proporção. Na Tabela 3, a sonda erra em 19 pares, a regra da configuração em sete e a exigência de todos os destinos em 23. O intervalo de confiança de 95% vai de 7,1 a 61,8 pontos percentuais para a diferença de 40 pontos. Em `python3 -IB artigo.py`, confira a mediana do cálculo da regra em memória (5,38 µs) e a do tempo de resposta das 18 sondas atendidas (49,98 ms).
 
 ## Reivindicação #3 — Destinos e estado do resolvedor
 
@@ -83,6 +99,40 @@ A sonda requer uma consulta adicional por par. O programa distingue tempo de ret
 ## Reivindicação #5 — Atualização e validade
 
 `python3 -IB reproduzir.py validade` usa o tempo desde o aquecimento e conta os contatos da validação. Em G, os 30 pares devolveram o endereço anterior dentro da validade, sem novo contato. Em H, os 30 devolveram o endereço atualizado depois do vencimento, com um contato por validação.
+
+## Conferência das tabelas e figuras
+
+Execute `python3 -IB artigo.py`. A saída usa os seguintes campos.
+
+| Local no artigo | Campo | Resultado esperado |
+|---|---|---|
+| Tabela 3 | `tabela3` | Erros por previsão, matriz, diferença, intervalo e teste da condição principal |
+| Tabela 4 | `tabela4` | Após uma sonda perdida, a validação foi ao destino que responde em 12 de 12 pares com estado mantido e em 7 de 15 após reinício. As validações atendidas foram 23 e 13, com medianas de 0,5 e 43,6 ms. As 23 primeiras reutilizaram um canal da sonda. |
+| Figura 2 | `figura2_distancia_ms` | Distância de 34 a 43 ms em 18 pares, 419 ms em oito e 1.171 ms em quatro. Para o destino desconhecido, usa-se 376 ms. |
+| Figura 3 | `figura3_ms` | Em AM02, o destino silencioso recebeu a sonda aos 8,9 ms. A alternativa a recebeu aos 3.001,7 ms e respondeu cerca de 0,034 ms depois. |
+| Perdas em AM e AR | `avisos_de_descarte`, `perdas_por_papel_e_segundo` | 27 sondas e 24 validações sem resposta ao cliente. Os destinos corretos responderam perto de 3 s em 35 casos e de 6 s em 16. Houve 51 avisos de descarte. |
+| Tabela 5 | `tabela5` | Erros da sonda e da regra, nessa ordem, em D (15, 15), E (18, 16), F (30, 0), G (30, 30) e H (0, 0). |
+
+O tempo do destino é medido desde o envio do cliente, mesmo quando a resolução continua depois do fim da observação no cliente. A entrega é avaliada em até um segundo. Os cerca de 0,1 ms em G dizem respeito à resposta guardada, válida pelo TTL, mas diferente da referência atual.
+
+## Rejulgamento retrospectivo e localização das perdas
+
+Execute `python3 -IB rejulgar.py > obtido.csv` e `cmp julgamentos.csv obtido.csv` em uma pasta limpa. O programa `rejulgar.py` aplica a regra de conteúdo e o prazo de 1 s às duas consultas de cada par de `pares.jsonl`. O cálculo dispensa previsões e resultados anteriores. A comparação com `julgamentos.csv` só acontece depois e deve confirmar os 210 pares, inclusive as negativas e as respostas anteriores à troca. Só a segunda consulta julga as previsões.
+
+O programa também compara as sequências de envio de `encaminhador.csv` com as recepções nos destinos. Em AM e AR, o primeiro envio coincidiu com a primeira recepção nas 60 validações. Cada silêncio observado no cliente correspondeu a uma resposta correta recebida pelo Unbound e a um descarte por atraso. O arquivo mantém esses indicadores por consulta.
+
+O código original do rejulgamento está em `rejulgar_original.py.txt` para inspeção. Sua execução depende dos arquivos integrais sob custódia. Esta distribuição permite repetir a classificação a partir de dados reduzidos. A decodificação dos pacotes, a verificação da origem das negativas, a extração dos registros internos e a autenticação das cópias de coleta ficam fora da reprodução.
+
+## Reivindicação #6 — Previsões, prazo e seleção de destino
+
+Execute `python3 -IB sensibilidade.py` e compare com `sensibilidade.json`. Valem os mesmos requisitos das demais análises. Os cálculos descritivos mantêm os envios registrados e não simulam novas tentativas.
+
+- Seção 5.1. Na condição principal, com prazo de 1 s, sempre prever entrega, inverter a sonda, repetir a sonda e nunca prever entrega produzem, nessa ordem, 7, 11, 19 e 23 erros. A inversão foi avaliada depois da coleta.
+- Seção 5.2. Com reinício, a sonda erra 16 vezes e a regra erra 17. Na Figura 2, depois de uma sonda perdida com estado mantido, a diferença entre os tempos limites supera a faixa de 400 ms por 19 ms em oito pares e 771 ms em quatro.
+- Seção 6. Nos mesmos pares, o destino que responde recebeu a consulta da sonda perto de 3 s em oito casos e de 6 s nos outros quatro. O campo `alternativa_AM_s_apos_envio` arredonda o instante relativo da primeira recepção nesse destino ao segundo mais próximo.
+- Seção 7. A maior latência recebida entre as duas consultas da condição principal é 52,995351 ms. Entre 53 ms e 1 s a classificação não muda. A 50 ms, ao aplicar o prazo a ambas as consultas, repetir a sonda produz 22 erros e sempre prever entrega produz sete.
+
+As leituras internas das respostas guardadas depois do descarte, descritas na Seção 5.3, dependem dos registros integrais. Os dados reduzidos permitem localizar o descarte e medir o tempo da alternativa, mas não recontar essas leituras.
 
 # LICENSE
 

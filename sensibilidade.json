@@ -1,0 +1,35 @@
+{
+  "alternativa_AM_s_apos_envio": {
+    "3": 8,
+    "6": 4
+  },
+  "erros_AM_por_prazo_ms": {
+    "1000": {
+      "inverter": 11,
+      "nunca": 23,
+      "repetir": 19,
+      "sempre": 7
+    },
+    "50": {
+      "inverter": 8,
+      "nunca": 23,
+      "repetir": 22,
+      "sempre": 7
+    },
+    "53": {
+      "inverter": 11,
+      "nunca": 23,
+      "repetir": 19,
+      "sempre": 7
+    }
+  },
+  "erros_AR": {
+    "regra": 17,
+    "sonda": 16
+  },
+  "maior_latencia_AM_ms": 52.995351,
+  "margem_AM_ms_apos_silencio": {
+    "19": 8,
+    "771": 4
+  }
+}
