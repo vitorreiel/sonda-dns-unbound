@@ -9,14 +9,14 @@ def cauda(k, n):
     return min(Fraction(1), Fraction(2 * sum(comb(n, j) for j in range(min(k, n-k)+1)), 2**n))
 
 
-def inferior(k, n):
-    # Clopper-Pearson bilateral de 97,5%, cauda 1/80.
+def inferior(k, n, cauda_unilateral=1/80):
+    # A cauda padrão mantém o intervalo bilateral de 97,5% de avaliar().
     if not k:
         return 0.
     lo, hi = 0., 1.
     for _ in range(55):
         p = (lo + hi)/2
-        if fsum(comb(n,j)*p**j*(1-p)**(n-j) for j in range(k,n+1)) < 1/80:
+        if fsum(comb(n,j)*p**j*(1-p)**(n-j) for j in range(k,n+1)) < cauda_unilateral:
             lo = p
         else:
             hi = p

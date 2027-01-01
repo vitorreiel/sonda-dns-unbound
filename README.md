@@ -2,7 +2,7 @@
 
 ## Resumo do artigo
 
-Um encaminhador DNS pode ter mais de um destino, para que a resolução de nomes continue quando um deles silencia. Uma consulta de teste parece verificar o serviço, mas essa sonda passa pelo encaminhador e pode mudar o que ele sabe sobre os destinos. Este artigo avalia se ela prevê a entrega da consulta feita 8 s depois, isto é, a resposta correta em até 1 s. O Unbound encaminhou consultas cifradas a dois destinos. Com um deles em silêncio desde o início, a sonda errou em 19 de 30 pares, cada um em uma máquina nova. Julgada pela mesma consulta, uma regra que conhece a configuração e o destino em falha, e que nesse caso sempre previu a entrega, errou em sete. Com o estado mantido, toda sonda sem resposta foi seguida de uma entrega correta, e os registros indicam que o encaminhador passou a evitar o destino que falhou. As respostas perdidas foram obtidas, mas descartadas por atraso.
+Em muitas redes, um aparelho pergunta o endereço de um site a um encaminhador DNS, programa que repassa a pergunta a outros servidores. Ele pode ter mais de um destino, para seguir respondendo quando um silencia. Uma consulta de teste, a sonda, parece mostrar se o serviço funciona, e este artigo avalia se ela antecipa o resultado da consulta seguinte, feita 8 s depois. Em 30 pares, cada um em máquina nova e com um de dois destinos silencioso desde o início, a sonda errou em 19, enquanto prever sempre uma resposta a tempo errou em sete. Nenhuma sonda perdida foi seguida de outra perda, e registros indicam que o encaminhador Unbound passou a evitar o destino silencioso. Com o Unbound reiniciado entre as consultas, houve perda após sonda perdida.
 
 ## Alcance da reprodução
 
@@ -107,11 +107,15 @@ Execute `python3 -IB artigo.py`. A saída usa os seguintes campos.
 | Local no artigo | Campo | Resultado esperado |
 |---|---|---|
 | Tabela 3 | `tabela3` | Erros por previsão, matriz, diferença, intervalo e teste da condição principal |
-| Tabela 4 | `tabela4` | Após uma sonda perdida, a validação foi ao destino que responde em 12 de 12 pares com estado mantido e em 7 de 15 após reinício. As validações atendidas foram 23 e 13, com medianas de 0,5 e 43,6 ms. As 23 primeiras reutilizaram um canal da sonda. |
+| Tabela 4 | `tabela4` | Previsões registradas antes da coleta (revisão `c8b45b4`, 28/12/2026 às 15h01 de Fortaleza) e observações em AM. Erros da sonda e da regra: 19/30 e 7/30. A sonda começou pelo silencioso em 12/30. Houve entrega em 12/12 após sonda perdida e perda em 7/18 após sonda respondida. O tempo limite do destino correto antes da validação foi de 333 a 342 ms, ante 284 ms previstos. |
+| Seção 5.1, após a Tabela 4 | `teste_binomial_erro_sonda` | Teste binomial exato bilateral de 19 erros em 30 pares AM sob proporção prevista de 0,75. Soma as probabilidades dos resultados tão ou menos prováveis que o observado sob essa hipótese. O valor de p é 0,1431774484, arredondado no artigo para 0,14. |
+| Tabela 5 | `tabela5` | Após uma sonda perdida, a validação foi ao destino que responde em 12 de 12 pares com estado mantido e em 7 de 15 após reinício. As validações atendidas foram 23 e 13, com medianas de 0,5 e 43,6 ms. As 23 primeiras reutilizaram um canal da sonda. |
 | Figura 2 | `figura2_distancia_ms` | Distância de 34 a 43 ms em 18 pares, 419 ms em oito e 1.171 ms em quatro. Para o destino desconhecido, usa-se 376 ms. |
 | Figura 3 | `figura3_ms` | Em AM02, o destino silencioso recebeu a sonda aos 8,9 ms. A alternativa a recebeu aos 3.001,7 ms e respondeu cerca de 0,034 ms depois. |
 | Perdas em AM e AR | `avisos_de_descarte`, `perdas_por_papel_e_segundo` | 27 sondas e 24 validações sem resposta ao cliente. Os destinos corretos responderam perto de 3 s em 35 casos e de 6 s em 16. Houve 51 avisos de descarte. |
-| Tabela 5 | `tabela5` | Erros da sonda e da regra, nessa ordem, em D (15, 15), E (18, 16), F (30, 0), G (30, 30) e H (0, 0). |
+| Tabela 6 | `tabela6` | Erros da sonda e da regra, nessa ordem, em D (15, 15), E (18, 16), F (30, 0), G (30, 30) e H (0, 0). |
+
+Na Tabela 4, `previsto` e `ic95` são proporções nas cinco linhas de contagem. Os limites de `ic95` são de Clopper–Pearson bilateral de 95%. Os percentuais do artigo são `observados / total` vezes 100. Para o tempo limite, a saída traz o mínimo e o máximo observados em milissegundos. Os campos `tabela4` e `tabela5` da versão 0.1.3 passaram a `tabela5` e `tabela6` nesta versão.
 
 O tempo do destino é medido desde o envio do cliente, mesmo quando a resolução continua depois do fim da observação no cliente. A entrega é avaliada em até um segundo. Os cerca de 0,1 ms em G dizem respeito à resposta guardada, válida pelo TTL, mas diferente da referência atual.
 

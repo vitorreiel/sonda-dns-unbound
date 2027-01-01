@@ -84,6 +84,60 @@
     "mediana_selo_ns": 4010680450.0
   },
   "tabela4": {
+    "entrega_apos_sonda_perdida": {
+      "ic95": [
+        0.7353515306029487,
+        1.0
+      ],
+      "observados": 12,
+      "previsto": 1.0,
+      "total": 12
+    },
+    "erro_regra": {
+      "ic95": [
+        0.09933786495801974,
+        0.4228365229782196
+      ],
+      "observados": 7,
+      "previsto": 0.25,
+      "total": 30
+    },
+    "erro_sonda": {
+      "ic95": [
+        0.4385598490119575,
+        0.8007013749879655
+      ],
+      "observados": 19,
+      "previsto": 0.75,
+      "total": 30
+    },
+    "perda_apos_sonda_respondida": {
+      "ic95": [
+        0.1729858547897518,
+        0.6425487941069374
+      ],
+      "observados": 7,
+      "previsto": 0.5,
+      "total": 18
+    },
+    "sonda_comeca_pelo_silencioso": {
+      "ic95": [
+        0.2265576488285936,
+        0.5939650699481813
+      ],
+      "observados": 12,
+      "previsto": 0.5,
+      "total": 30
+    },
+    "tempo_limite_destino_correto_ms": {
+      "observado": [
+        333,
+        342
+      ],
+      "previsto": 284
+    }
+  },
+  "tabela5": {
     "AM": {
       "atendidas": 23,
       "casos": {
@@ -106,7 +160,7 @@
       "reuso_atendidas": 0
     }
   },
-  "tabela5": {
+  "tabela6": {
     "D": {
       "corretas": 15,
       "erros_regra": 15,
@@ -147,5 +201,12 @@
       "mediana_b_ms": 0.493211,
       "mediana_intervalo_ms": 17279.9736105
     }
+  },
+  "teste_binomial_erro_sonda": {
+    "alternativa": "bilateral",
+    "observados": 19,
+    "p": 0.14317744841646096,
+    "previsto": 0.75,
+    "total": 30
   }
 }
