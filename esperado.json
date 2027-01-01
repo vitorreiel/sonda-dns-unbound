@@ -1,0 +1,172 @@
+{
+  "amostra": {
+    "AM": {
+      "a": 2,
+      "b": 5,
+      "c": 16,
+      "d": 3,
+      "f": 4
+    },
+    "AR": {
+      "a": 2,
+      "b": 6,
+      "c": 16,
+      "d": 2,
+      "f": 4
+    },
+    "D": {
+      "a": 1,
+      "b": 5,
+      "c": 16,
+      "d": 3,
+      "f": 5
+    },
+    "E": {
+      "b": 4,
+      "c": 21,
+      "d": 2,
+      "f": 3
+    },
+    "F": {
+      "a": 2,
+      "b": 4,
+      "c": 17,
+      "d": 3,
+      "f": 4
+    },
+    "G": {
+      "a": 3,
+      "b": 4,
+      "c": 15,
+      "d": 3,
+      "f": 5
+    },
+    "H": {
+      "a": 2,
+      "b": 5,
+      "c": 15,
+      "d": 3,
+      "f": 5
+    }
+  },
+  "conteudo": {
+    "AM": {
+      "no_prazo": 23,
+      "silencio": 7
+    },
+    "AR": {
+      "no_prazo": 13,
+      "silencio": 17
+    },
+    "D": {
+      "divergente": 15,
+      "no_prazo": 15
+    },
+    "E": {
+      "negativa_falsa": 16,
+      "no_prazo": 14
+    },
+    "F": {
+      "negativa_legitima": 30
+    },
+    "G": {
+      "divergente": 30
+    },
+    "H": {
+      "no_prazo": 30
+    }
+  },
+  "mecanismo": {
+    "AM": {
+      "canais": {
+        "reusou": 30
+      },
+      "entradas_antes_b": {
+        "1": 18,
+        "2": 12
+      },
+      "primeiros": {
+        "2-3": 12,
+        "3-2": 7,
+        "3-3": 11
+      }
+    },
+    "AR": {
+      "canais": {
+        "sem_reuso": 30
+      },
+      "entradas_antes_b": {
+        "0": 30
+      },
+      "primeiros": {
+        "2-2": 8,
+        "2-3": 7,
+        "3-2": 9,
+        "3-3": 6
+      }
+    }
+  },
+  "principal": {
+    "cobertura": 30,
+    "consultas_extras_cliente": 30,
+    "contraste": {
+      "diferenca": 0.4,
+      "empates": 18,
+      "ic95": [
+        0.07110926613704852,
+        0.6184805655027108
+      ],
+      "p": 0.00048828125,
+      "rejeita": true,
+      "so_semantica_erra": 0,
+      "so_sonda_erra": 12
+    },
+    "erros": {
+      "caminho": [
+        7,
+        0
+      ],
+      "nunca": [
+        0,
+        23
+      ],
+      "semantica": [
+        7,
+        0
+      ],
+      "sempre": [
+        7,
+        0
+      ],
+      "sonda": [
+        7,
+        12
+      ],
+      "todos": [
+        0,
+        23
+      ]
+    },
+    "matriz": [
+      [
+        11,
+        7
+      ],
+      [
+        12,
+        0
+      ]
+    ],
+    "mediana_intervalo_ns": 8000111413.0,
+    "mediana_retorno_ou_censura_ns": 51536988.5,
+    "mediana_selo_ns": 4010680450.0
+  },
+  "validade": {
+    "G": {
+      "antes/A2/contatos=0": 30
+    },
+    "H": {
+      "depois/A3/contatos=1": 30
+    }
+  }
+}

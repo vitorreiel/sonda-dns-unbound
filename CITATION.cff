@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Cite esta versão do software e dos dados ao reutilizar a análise."
+title: "O que a sonda prevê no Unbound com dois destinos TLS locais?"
+type: software
+authors:
+  - family-names: "Reiel"
+    given-names: "Vitor"
+version: "0.1.0"
+repository-code: "https://github.com/vitorreiel/sonda-dns-unbound"
+license:
+  - MIT
+  - CC-BY-4.0
+keywords:
+  - DNS
+  - Unbound
+  - DNS over TLS
